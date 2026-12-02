@@ -1,0 +1,26 @@
+{
+ "_설명": "최종 승인 자료 목록. 업종·영문명·고유문구는 다른 기업 정보 혼입 검사에 쓰입니다. 새 승인 건은 '승인등록' 명령으로 추가합니다.",
+ "cases": [
+  {"id": "C01", "files": ["C01_씨엠디이코리아_B20260806-00068.xlsx"], "업종": "뷰티", "영문명": ["NUDI BEAUTY", "MF GLUE"], "고유문구": []},
+  {"id": "C02", "files": ["C02_굿모닝바이오_B20261022-00058.xlsx"], "업종": "바이오의료", "영문명": ["Goodmorningbio", "GoodmorningBio", "PRP KIT", "PRO ACT+"], "고유문구": []},
+  {"id": "C03", "files": ["C03_툴엔텍_B20260520-00022.xlsx"], "업종": "EV공구", "영문명": ["Tool&Tech", "Tool & Tech"], "고유문구": []},
+  {"id": "C04", "files": ["C04_프리미엄디자인_B20260622-00025.xlsx"], "업종": "건축온실", "영문명": ["PREMIUM DESIGN", "PREMIUM GREENHOUSE"], "고유문구": []},
+  {"id": "C05", "files": ["C05_더나은에프엔비_보고서.xlsx", "C05_더나은에프엔비_결과물.pdf"], "업종": "식품", "영문명": ["THENAEUNFNB", "THE CARAT", "thenaeunfnb.com"], "고유문구": [], "참여기업": "㈜더나은에프엔비", "서비스분야": "디자인개발", "구분": "카탈로그"},
+  {"id": "C06", "files": ["C06_엘포톤_SNS광고.xlsx"], "업종": "광학LED", "영문명": ["Elphoton", "elphoton.com"], "고유문구": []},
+  {"id": "C07", "files": ["C07_엘포톤_시장조사.hwp"], "업종": "광학LED", "영문명": ["Elphoton"], "고유문구": []},
+  {"id": "C08", "files": ["C08_굿모닝바이오_B20260423-00108.xlsx"], "업종": "바이오의료", "영문명": ["Goodmorningbio", "GoodmorningBio"], "고유문구": []},
+  {"id": "C09", "files": ["C09_벽진_B20260608-00110.xlsx"], "업종": "금속주조", "영문명": ["BYUCK JIN", "BJSTEEL", "BJ STEEL"], "고유문구": ["Supporting Critical Industries Worldwide", "Railway Vehicle Bogie Components", "Construction Equipment Components", "Creating Value Beyond Manufacturing", "Integrated Casting & Machining Solutions"]},
+  {"id": "C10", "files": ["C10_굿모닝바이오_B20260423-00109.xlsx"], "업종": "바이오의료", "영문명": ["Goodmorningbio", "GoodmorningBio", "PROSTEM"], "고유문구": []},
+  {"id": "C11", "files": ["C11_무원메탈_B20260723-00014.xlsx"], "업종": "금속주조", "영문명": ["MUWON METAL", "MUWON"], "고유문구": ["World Best Goods & Service Provider", "Non-Ferrous Metal Trading"]},
+  {"id": "C12", "files": ["C12_다호피앤씨_B20260507-00127.xlsx"], "업종": "포장재", "영문명": ["DAHO P&C", "DAHO"], "고유문구": []},
+  {"id": "C13", "files": ["C13_동아특수금속_B20260415-00012.xlsx"], "업종": "금속주조", "영문명": ["DONG-A", "DONGA SPECIAL METAL"], "고유문구": ["ASIA Top Leader Titanium Scrap Processors"]},
+  {"id": "C14", "files": ["C14_라미랩_B20260423-00088.xlsx"], "업종": "SW_GIS", "영문명": ["Lamilab", "D-MAP"], "고유문구": ["3D GIS-Based Disaster Decision Support Solution"]},
+  {"id": "C15", "files": ["C15_라잇루트_B20260421-00069.xlsx"], "업종": "배터리재활용", "영문명": ["RIGHTROUTE", "TEXNIC"], "고유문구": ["Battery Separator to Textile"]},
+  {"id": "C16", "files": ["C16_연_B20260601-00023.xlsx"], "업종": "식품", "영문명": ["YEON Co", "yeon2008"], "고유문구": []},
+  {"id": "C17", "files": ["C17_샬롬엔지니어링_B20260706-00046.xlsx"], "업종": "철도", "영문명": ["SHALOM ENGINEERING", "Shalom Engineering"], "고유문구": ["Phased Array Ultrasonic Rail Inspection Systems", "Railway Safety Total Solution"]},
+  {"id": "C18", "files": ["C18_알티엑스테크놀러지_B20260724-00077.xlsx"], "업종": "전자통신", "영문명": ["RTx Technology", "RTX TECHNOLOGY"], "고유문구": []},
+  {"id": "C19", "files": ["C19_에이치아이모터스_B20260818-00130.xlsx"], "업종": "자동차", "영문명": ["HI MOTORS", "Upgrade Your Drive"], "고유문구": ["KOREA's Design, Your Drive"]},
+  {"id": "C20", "files": ["C20_엠티에스_B20260507-00112.xlsx"], "업종": "기계밸브", "영문명": ["MTS CO", "MTS Co"], "고유문구": ["Engineering the Flow of Industry", "Where Engineering Meets the Real World"]},
+  {"id": "C21", "files": ["C21_티에프씨_B20260508-00120.xlsx"], "업종": "화학소재", "영문명": ["TFC Co", "Fine Chemistry Powered by Technology"], "고유문구": []}
+ ]
+}

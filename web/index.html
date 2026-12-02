@@ -1,0 +1,681 @@
+<title>수출바우처 정산 검수실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 좌측 투입 패널(파일·옵션) + 우측 검수 결과. 좁은 화면에서는 위아래로 쌓임 */
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --ink:#18202b; --sub:#5a6676; --line:#dde3ea; --soft:#eef2f6;
+  --accent:#1f4fa3; --accent-ink:#ffffff; --accent-soft:#e3ebf8;
+  --crit:#b3202b; --crit-bg:#fce7e9; --err:#b9470b; --err-bg:#fdeedd; --warn:#8a5a00; --warn-bg:#fbefcf;
+  --note:#1f4fa3; --note-bg:#e3ebf8; --info:#5a6676; --info-bg:#edf0f4; --ok:#18794e; --ok-bg:#dcf3e6;
+  --hl1:#ffe08a; --hl2:#ffc2a8; --hl3:#c9e7a6; --hl4:#bcd9ff; --hl5:#e9c6f2; --hlsame:#dfe5ec;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --panel:#1a2029; --ink:#e7ebf0; --sub:#9aa6b5; --line:#2b3340; --soft:#202733;
+  --accent:#7ea6f0; --accent-ink:#0f1520; --accent-soft:#1e2a40;
+  --crit:#ff8d96; --crit-bg:#3a1a1e; --err:#ffb27a; --err-bg:#3a2415; --warn:#f3cf6b; --warn-bg:#352c12;
+  --note:#9dbcf5; --note-bg:#1d2a44; --info:#aab4c1; --info-bg:#252c36; --ok:#7fdcaa; --ok-bg:#15301f;
+  --hl1:#6b5310; --hl2:#6e3420; --hl3:#38521c; --hl4:#20416e; --hl5:#53305e; --hlsame:#323a46; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --panel:#1a2029; --ink:#e7ebf0; --sub:#9aa6b5; --line:#2b3340; --soft:#202733;
+  --accent:#7ea6f0; --accent-ink:#0f1520; --accent-soft:#1e2a40;
+  --crit:#ff8d96; --crit-bg:#3a1a1e; --err:#ffb27a; --err-bg:#3a2415; --warn:#f3cf6b; --warn-bg:#352c12;
+  --note:#9dbcf5; --note-bg:#1d2a44; --info:#aab4c1; --info-bg:#252c36; --ok:#7fdcaa; --ok-bg:#15301f;
+  --hl1:#6b5310; --hl2:#6e3420; --hl3:#38521c; --hl4:#20416e; --hl5:#53305e; --hlsame:#323a46; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.6;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;margin-bottom:18px}
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.lede{color:var(--sub);margin:2px 0 0}
+.corp-badge{font-size:12px;color:var(--sub);font-family:var(--f-mono)}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:900px){.side{position:static}}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:22px 14px;text-align:center;background:var(--soft);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.on{border-color:var(--accent);background:var(--accent-soft)}
+.drop b{display:block;font-size:15px;margin-bottom:4px}
+.drop small{color:var(--sub)}
+.files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.files li{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.files li span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tag{font-size:11px;font-weight:600;border-radius:5px;padding:1px 7px;background:var(--info-bg);color:var(--info);white-space:nowrap}
+.x{border:0;background:none;color:var(--sub);cursor:pointer;font-size:16px;line-height:1;padding:2px 4px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.02em}
+input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.chk input{margin-top:4px}
+button.primary,button.ghost{font:inherit;font-weight:600;border-radius:8px;padding:9px 14px;cursor:pointer;border:1px solid transparent}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button.primary:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:var(--panel);color:var(--ink);border-color:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.status{font-size:13px;color:var(--sub);min-height:1.2em}
+.legend{font-size:12px;color:var(--sub);display:flex;flex-direction:column;gap:5px}
+.legend div{display:flex;gap:8px;align-items:baseline}
+.pill{display:inline-block;border-radius:5px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.l-고위험{background:var(--crit-bg);color:var(--crit)}.l-오류{background:var(--err-bg);color:var(--err)}
+.l-경고{background:var(--warn-bg);color:var(--warn)}.l-주의{background:var(--note-bg);color:var(--note)}.l-참고{background:var(--info-bg);color:var(--info)}
+.results{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0}
+.card h2{font-size:18px;margin:0;text-wrap:balance}
+.card h3{font-size:14px;margin:18px 0 6px;color:var(--sub);letter-spacing:.02em}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between}
+.stamp{font-weight:700;font-size:15px;border-radius:7px;padding:5px 14px;border:1.5px solid currentColor;white-space:nowrap}
+.v-고위험{color:var(--crit);background:var(--crit-bg)}.v-정산불가{color:var(--err);background:var(--err-bg)}
+.v-보완권고{color:var(--warn);background:var(--warn-bg)}.v-확인필요{color:var(--note);background:var(--note-bg)}.v-적합{color:var(--ok);background:var(--ok-bg)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 18px;margin-top:12px}
+.kv div{min-width:0;overflow-wrap:anywhere}.kv span{display:block;font-size:11.5px;color:var(--sub);letter-spacing:.02em}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:8px 8px;border-top:1px solid var(--line)}
+th{font-size:12px;color:var(--sub);font-weight:600}
+td.lv{width:74px}td.cat{width:96px;color:var(--sub);font-size:13px;white-space:nowrap}
+.det{color:var(--sub);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+details>summary{cursor:pointer;color:var(--sub);font-size:13px;margin-top:12px}
+.txt{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;max-height:none}
+.txt .lab{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:4px}
+mark{color:inherit;border-radius:3px;padding:0 1px}
+mark.h1{background:var(--hl1)}mark.h2{background:var(--hl2)}mark.h3{background:var(--hl3)}mark.h4{background:var(--hl4)}mark.h5{background:var(--hl5)}mark.hs{background:var(--hlsame)}
+mark.typo{background:none;text-decoration:underline wavy var(--crit);text-underline-offset:3px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;margin-top:4px}
+.keys i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.ai{border-left:3px solid var(--accent);padding-left:12px}
+.ai p{margin:6px 0}
+.ai ul{margin:6px 0;padding-left:18px}
+.empty{color:var(--sub)}
+.empty ul{padding-left:18px;margin:8px 0}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:8px;font-size:12.5px}
+.cases div{border:1px solid var(--line);border-radius:7px;padding:6px 8px;min-width:0}
+.cases b{font-family:var(--f-mono);font-weight:500;color:var(--sub);margin-right:6px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.reg{display:grid;gap:8px;margin-top:10px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>수출바우처 정산 검수실</h1>
+      <p class="lede">결과보고서·결과물을 끌어다 놓으면 정산 적합성, 금액·인력·증빙, 표절·재사용, 오타를 한 번에 검수합니다.</p>
+    </div>
+    <div class="corp-badge" id="corpBadge">기준 데이터 불러오는 중…</div>
+  </header>
+
+  <div class="grid">
+    <aside class="side">
+      <section class="panel" aria-labelledby="inTitle">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="dropHelp">
+          <b id="inTitle">파일을 여기에 끌어다 놓기</b>
+          <small id="dropHelp">결과보고서(xlsx·hwp)와 결과물(pdf)을 함께 넣으세요. 클릭해서 고를 수도 있습니다.</small>
+          <input type="file" id="fileIn" multiple accept=".xlsx,.xlsm,.hwp,.pdf" hidden>
+        </div>
+        <ul class="files" id="fileList" style="margin-top:10px"></ul>
+      </section>
+      <section class="panel" style="display:flex;flex-direction:column;gap:12px">
+        <div class="row2">
+          <label class="f" for="reqDate">정산요청일
+            <input type="date" id="reqDate">
+          </label>
+          <label class="f" for="industry">참여기업 업종
+            <select id="industry"><option value="">자동 추정</option></select>
+          </label>
+        </div>
+        <label class="chk" for="useAI"><input type="checkbox" id="useAI" checked>
+          <span>Claude 종합 검수 포함<br><small style="color:var(--sub)">오타·문맥·가이드 위반 소지·증빙 날짜 판독. 처음 한 번 허용을 묻습니다.</small></span></label>
+        <button class="primary" id="runBtn" disabled>검수 시작</button>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </section>
+      <section class="panel legend" aria-label="등급 안내">
+        <div><span class="pill l-고위험">고위험</span>다른 기업 정보 혼입, 증빙·결과물 재사용</div>
+        <div><span class="pill l-오류">오류</span>정산 기준 위반 → 정산 불가</div>
+        <div><span class="pill l-경고">경고</span>다른 기업과 같은 문장·오타 등 → 보완 권고</div>
+        <div><span class="pill l-주의">주의</span>확인 필요</div>
+        <div><span class="pill l-참고">참고</span>정보</div>
+      </section>
+    </aside>
+
+    <main class="results" id="results">
+      <section class="card empty" id="emptyCard">
+        <h2>검수할 자료를 넣어 주세요</h2>
+        <ul>
+          <li><b>디자인개발(KIDP)</b> 결과보고서 xlsx + 결과물 PDF: 인건비(노임단가×일수), 일반관리비 15%, 정산한도, 전문인력 등급·근무기간·동시 투입, 증빙 첨부, 결과물 쪽수·언어</li>
+          <li><b>홍보/광고(KODA)</b> 결과보고서 xlsx: KPI 달성, 게시물 URL 수·중복, 좋아요 합계, 광고 권역, 대시보드 판독(Claude)</li>
+          <li><b>조사·컨설팅 등</b> 결과보고서 hwp(+상세 보고서 PDF): 서비스 분류, 금액, 과업기간</li>
+          <li><b>공통</b>: 최종 승인 자료와 같은 문장(음영 표시), 같은 오타, 다른 기업명·URL·고유문구 혼입, 업종에 맞지 않는 표현</li>
+        </ul>
+        <h3>기준 데이터 (최종 승인 자료)</h3>
+        <div class="cases" id="caseList"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+/* ═════════ 기준값 (checker/rules.py 와 동일) ═════════ */
+const LEVELS={"고위험":4,"오류":3,"경고":2,"주의":1,"참고":0};
+const RATE={"제품":{"총괄":306516,"특급":265163,"고급":222309,"중급":219399,"초급":193221,"보조":159663},
+ "시각":{"총괄":265806,"특급":256527,"고급":224887,"중급":184033,"초급":172960,"보조":140060},
+ "패키지":{"총괄":296946,"특급":292002,"고급":233466,"중급":191081,"초급":164893,"보조":145192}};
+const RATE_BY_TYPE={"카탈로그":"시각","상품페이지":"시각","홈페이지 A안":"시각","홈페이지 B안":"시각","GUI":"시각","CIBI":"시각","패키지":"패키지","제품 A안":"제품","제품 B안":"제품"};
+const GRADE_MIN={"총괄":20,"특급":16,"고급":12,"중급":8,"초급":4,"보조":1};
+function kidpLimit(kind,q){q=q||0;if(kind==="카탈로그")return q<=24?q*250000:6000000;if(kind==="CIBI")return q<=5?q*1000000+5000000:10000000;
+ return {"패키지":8000000,"제품 A안":15000000,"제품 B안":50000000,"GUI":5000000,"상품페이지":1000000,"홈페이지 A안":7000000,"홈페이지 B안":20000000}[kind]??null}
+const DIRECT_ITEMS=["모형제작비","샘플 제작 비용","시장조사","촬영비","호스팅비","재료비"],GA_ITEMS=["기타기업이윤","소모품비","제잡비"];
+const EVID=[["5. 직접비 증빙","직접비 증빙"],["6. 전문인력확인서","전문인력확인서"],["7. 4대보험","4대보험 자격확인서"],["8. 용역대가","용역대가 산출내역서"],["9. 부가세","부가세 입금증"]];
+const SERVICE_CATALOG={"조사/일반 컨설팅":["시장조사","시장 조사","경쟁사","소비자","리서치","거래처","바이어 발굴","매칭","진출전략"],
+ "홍보/광고":["SNS","검색광고","검색엔진","보도기사","인플루언서","아마존","디지털 광고","이커머스","플랫폼 마케팅","언론홍보"],
+ "브랜드 개발/관리":["브랜드 진단","네이밍","브랜드 런칭","브랜드 전략"],
+ "디자인개발":["카탈로그","포장디자인","패키지","홈페이지","상세페이지","상품페이지","CI","BI","GUI","제품디자인"],
+ "홍보동영상":["홍보영상","숏폼","광고영상"],"전시회/행사":["부스디자인","전시회","상담회","시연회"]};
+const KODA_KPI={"전통매체 및 언론홍보":["발행부수","배포부수","광고 후 매출액"],"디지털 광고":["노출수","클릭수","CPC","CPM","리드"],
+ "SNS 및 인플루언서":["도달","참여율","콘텐츠(게시글) 수량","좋아요수","노출수","클릭수"],"이커머스":["매출","ROAS","전환수","노출수","클릭수","입점 완료 여부"],"플랫폼 마케팅":["매출","노출수","전환수","클릭수"]};
+const COUNTRY_REGION={"미국":"북미","캐나다":"북미","호주":"오세아니아","뉴질랜드":"오세아니아","영국":"서유럽","독일":"서유럽","프랑스":"서유럽","이탈리아":"서유럽","스페인":"서유럽","네덜란드":"서유럽",
+ "일본":"동북아","중국":"동북아","대만":"동북아","홍콩":"동북아","몽골":"동북아","러시아":"동유럽·CIS","폴란드":"동유럽·CIS","카자흐스탄":"동유럽·CIS","우즈베키스탄":"동유럽·CIS",
+ "베트남":"동남아","태국":"동남아","인도네시아":"동남아","말레이시아":"동남아","필리핀":"동남아","싱가포르":"동남아","인도":"남아시아","방글라데시":"남아시아","파키스탄":"남아시아",
+ "멕시코":"중남미","브라질":"중남미","칠레":"중남미","페루":"중남미","콜롬비아":"중남미","사우디":"중동·아프리카","UAE":"중동·아프리카","아랍에미리트":"중동·아프리카","이집트":"중동·아프리카","튀르키예":"중동·아프리카"};
+const INDUSTRY={"식품":["식품","음료","카페","시럽","베버리지","beverage","café","cafe","food","syrup","HACCP","레시피","recipe","seasoned meat"],
+ "금속주조":["주조","단조","주물","철강","casting","forging","foundry","diesel engine","bogie","non-ferrous","titanium scrap","스크랩"],
+ "전자통신":["RF","microwave","마이크로파","주파수","frequency","amplifier","증폭","antenna","안테나","신호 필터"],
+ "화학소재":["발포제","foaming agent","fine chemical","정밀화학","microsphere","blowing agent"],
+ "바이오의료":["바이오","PRP","재생의료","regenerative","clinical","임상","줄기세포"],
+ "뷰티":["뷰티","속눈썹","lash","cosmetic","화장품","eyelash"],
+ "포장재":["stretch film","adhesive tape","PE foam","air cushioning","포장재","테이프"],
+ "자동차":["자동차","roof rack","vehicle accessor","car accessor","palisade"],
+ "철도":["철도","railway","rail inspection","선로"],"건축온실":["온실","greenhouse","polycarbonate","폴리카보네이트"],
+ "SW_GIS":["GIS","디지털 트윈","digital twin","재난 관제","disaster"],"배터리재활용":["분리막","battery separator","재활용 섬유","upcycl"],
+ "기계밸브":["밸브","댐퍼","valve","damper","actuator","액추에이터"],"광학LED":["UV LED","UVC","자외선","ultraviolet"],
+ "EV공구":["EV 충전","EV solution","전기차 정비","insulated tool"]};
+const KNOWN_TYPOS=["다양항","다자인","다야안","개밸","당양한","상화보고","잇는","친관경성","식품안저","충서도","기술려","잇도록"];
+const SIM_NOTICE=0.12,SIM_WARN=0.30;
+
+/* ═════════ 유틸 ═════════ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{if(v==null||v==="")return 0;if(typeof v==="number")return v;const t=String(v).replace(/[^\d.\-]/g,"");const n=parseFloat(t);return isNaN(n)?0:n};
+const won=v=>v||v===0?Math.round(v).toLocaleString("ko-KR")+"원":"-";
+const normCo=s=>String(s??"").replace(/주식회사|\(주\)|㈜|\(유\)|유한회사|농업회사법인|\s/g,"").replace(/앤/g,"엔");
+function dateStr(v){if(v instanceof Date&&!isNaN(v)){const y=v.getFullYear(),m=v.getMonth()+1,d=v.getDate();return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`}
+ const m=String(v??"").match(/(20\d{2})\D{1,3}(\d{1,2})\D{1,3}(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`:null}
+const D=s=>s?new Date(s+"T00:00:00"):null;
+function workdays(a,b){if(!a||!b||b<a)return 0;let n=0;for(let t=new Date(a);t<=b;t.setDate(t.getDate()+1)){const w=t.getDay();if(w&&w<6)n++}return n}
+function sentKey(line){const s=line.replace(/^\s*(?:\d+\s*[.)]|[-•·▶○*]|\[.*?\])\s*/,"").trim();return s.replace(/\s+/g,"")}
+function splitSegs(text){return String(text??"").split(/(\n|(?<=[.!?。])\s+)/)}
+function sentences(text){return splitSegs(text).map(sentKey).filter(k=>k.length>=15)}
+function specLines(t){const out=new Set();for(const ln of String(t??"").split("\n")){if(/^\s*[-·•]/.test(ln)&&ln.trim().length<60)out.add(ln.replace(/^\s*[-·•]\s*/,"").replace(/\s+/g,""))}return out}
+function ngrams(s,n=4){s=String(s??"").replace(/\s+/g,"");const g=new Set();for(let i=0;i+n<=s.length;i++)g.add(s.slice(i,i+n));return g}
+function jaccard(a,b){const A=ngrams(a),B=ngrams(b);if(!A.size||!B.size)return 0;let k=0;for(const x of A)if(B.has(x))k++;return k/(A.size+B.size-k)}
+function kwIn(k,text){if(/^[A-Za-z][A-Za-z .\/&-]*$/.test(k))return new RegExp("(?<![A-Za-z])"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Za-z])","i").test(text);return text.includes(k)}
+function F(level,category,title,detail="",ref=null){return {level,category,title,detail,ref}}
+function sha1js(u8){const ml=u8.length,nb=((ml+9+63)>>6)<<6,m=new Uint8Array(nb);m.set(u8);m[ml]=0x80;const dv=new DataView(m.buffer);dv.setUint32(nb-4,(ml*8)>>>0);dv.setUint32(nb-8,Math.floor(ml/0x20000000));
+  let h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;const w=new Uint32Array(80);const rl=(x,n)=>(x<<n)|(x>>>(32-n));
+  for(let o=0;o<nb;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=16;i<80;i++)w[i]=rl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let a=h0,b=h1,c=h2,d=h3,e=h4;
+    for(let i=0;i<80;i++){const f=i<20?(b&c)|(~b&d):i<40?b^c^d:i<60?(b&c)|(b&d)|(c&d):b^c^d;const k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6;const t=(rl(a,5)+f+e+k+w[i])>>>0;e=d;d=c;c=rl(b,30)>>>0;b=a;a=t}
+    h0=(h0+a)>>>0;h1=(h1+b)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;h4=(h4+e)>>>0}return [h0,h1,h2,h3,h4].map(x=>x.toString(16).padStart(8,"0")).join("")}
+async function sha1(buf){if(globalThis.crypto?.subtle){const h=await crypto.subtle.digest("SHA-1",buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("")}return sha1js(buf instanceof Uint8Array?buf:new Uint8Array(buf))}
+function g32ToHash(g){ // 32x32 회색조 → 9x8 박스 평균 → dHash 64bit (문자열)
+  const px=(x,y)=>g[y*32+x];const sm=[];for(let r=0;r<8;r++){const row=[];for(let c=0;c<9;c++){let s=0,n=0;
+   const x0=Math.floor(c*32/9),x1=Math.floor((c+1)*32/9),y0=r*4,y1=r*4+4;for(let y=y0;y<y1;y++)for(let x=x0;x<Math.max(x1,x0+1);x++){s+=px(x,y);n++}row.push(s/n)}sm.push(row)}
+  let bits="";for(let r=0;r<8;r++)for(let c=0;c<8;c++)bits+=sm[r][c]>sm[r][c+1]?"1":"0";return bits}
+const hamming=(a,b)=>{let d=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])d++;return d};
+async function blobG32(blob){try{const bmp=await createImageBitmap(blob);const cv=document.createElement("canvas");cv.width=32;cv.height=32;const cx=cv.getContext("2d");
+ cx.imageSmoothingQuality="high";cx.drawImage(bmp,0,0,32,32);const d=cx.getImageData(0,0,32,32).data;const g=new Uint8Array(1024);
+ for(let i=0;i<1024;i++)g[i]=Math.round(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]);return {g,w:bmp.width,h:bmp.height}}catch(e){return null}}
+function b64ToU8(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+
+/* ═════════ 상태 ═════════ */
+let CORPUS=[],GUIDE="",FILES=[],LAST=null;
+let sampleFn=null,downloadsNS=null,dbNS=null,userNS=null;
+for(const k of Object.keys(INDUSTRY)){const o=document.createElement("option");o.value=k;o.textContent=k;$("#industry").appendChild(o)}
+
+/* ═════════ 기준 데이터 ═════════ */
+async function loadCorpus(){
+  try{const r=await fetch("corpus.json");const j=await r.json();CORPUS=j.cases;
+    for(const c of CORPUS)for(const i of c.결과물이미지||[])if(i.g32)i.hash=g32ToHash(b64ToU8(i.g32));
+    $("#corpBadge").textContent=`기준 데이터 ${CORPUS.length}건 · ${j.생성}`;renderCaseList()}
+  catch(e){$("#corpBadge").textContent="기준 데이터를 불러오지 못했습니다. 새로고침해 주세요."}
+  try{const r=await fetch("guide_rules.md");if(r.ok)GUIDE=await r.text()}catch(e){}
+}
+function renderCaseList(){const el=$("#caseList");if(!el)return;el.innerHTML="";
+  for(const c of CORPUS){const d=document.createElement("div");d.innerHTML=`<b>${esc(c.id)}</b>${esc(c.참여기업)}<div class="det">${esc(c.서비스분야||"")} · ${esc(c.구분||"")}${c.extra?" · 웹 등록":""}</div>`;el.appendChild(d)}}
+async function loadDbCases(){
+  if(!dbNS)return;try{const snap=await dbNS.collection("approved").get();let n=0;
+    for(const d of snap.docs){const c=d.data();if(!c||!c.id)continue;if(CORPUS.some(x=>x.id===c.id))continue;
+      for(const i of c.결과물이미지||[])if(i.g32)i.hash=g32ToHash(b64ToU8(i.g32));c.extra=true;CORPUS.push(c);n++}
+    if(n){$("#corpBadge").textContent+=` + 웹 등록 ${n}건`;renderCaseList()}}catch(e){}
+}
+
+/* ═════════ 파일 판별·파싱 ═════════ */
+async function readXlsx(file){const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:"array",cellDates:true});const zip=await JSZip.loadAsync(buf);return {wb,zip,buf}}
+function cellV(ws,a){const c=ws&&ws[a];return c?c.v:null}
+async function sheetImages(zip,sheetName){
+  const parse=async p=>{const f=zip.file(p);return f?new DOMParser().parseFromString(await f.async("string"),"application/xml"):null};
+  const wbx=await parse("xl/workbook.xml"),wbr=await parse("xl/_rels/workbook.xml.rels");if(!wbx||!wbr)return [];
+  const sh=[...wbx.getElementsByTagNameNS("*","sheet")].find(s=>s.getAttribute("name")===sheetName);if(!sh)return [];
+  const rid=sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id")||sh.getAttribute("r:id");
+  const rel=[...wbr.getElementsByTagNameNS("*","Relationship")].find(r=>r.getAttribute("Id")===rid);if(!rel)return [];
+  const sheetPath="xl/"+rel.getAttribute("Target").replace(/^\/?xl\//,"").replace(/^\.\//,"");
+  const relPath=sheetPath.replace(/worksheets\//,"worksheets/_rels/")+".rels";const sr=await parse(relPath);if(!sr)return [];
+  const out=[];
+  for(const r of [...sr.getElementsByTagNameNS("*","Relationship")].filter(r=>/drawing$/.test(r.getAttribute("Type")))){
+    const dPath=new URL(r.getAttribute("Target"),"http://x/"+sheetPath).pathname.slice(1);
+    const dx=await parse(dPath),dr=await parse(dPath.replace(/drawings\//,"drawings/_rels/")+".rels");if(!dx||!dr)continue;
+    const map={};for(const x of dr.getElementsByTagNameNS("*","Relationship"))map[x.getAttribute("Id")]=new URL(x.getAttribute("Target"),"http://x/"+dPath).pathname.slice(1);
+    for(const anc of [...dx.getElementsByTagNameNS("*","twoCellAnchor"),...dx.getElementsByTagNameNS("*","oneCellAnchor"),...dx.getElementsByTagNameNS("*","absoluteAnchor")]){
+      const from=anc.getElementsByTagNameNS("*","from")[0];const blip=anc.getElementsByTagNameNS("*","blip")[0];if(!blip)continue;
+      const emb=blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","embed")||blip.getAttribute("r:embed");
+      const mp=map[emb];const f=mp&&zip.file(mp);if(!f)continue;const bytes=await f.async("uint8array");
+      const row=from?+from.getElementsByTagNameNS("*","row")[0].textContent+1:0,col=from?+from.getElementsByTagNameNS("*","col")[0].textContent+1:0;
+      const ext=mp.split(".").pop().toLowerCase();const blob=new Blob([bytes],{type:ext==="png"?"image/png":ext==="gif"?"image/gif":"image/jpeg"});
+      const g=await blobG32(blob);out.push({row,col,blob,sha1:await sha1(bytes),g32:g?g.g:null,hash:g?g32ToHash(g.g):null,w:g?.w,h:g?.h})}}
+  return out}
+function findRow(ws,prefix,col="B"){const rng=XLSX.utils.decode_range(ws["!ref"]||"A1:A1");for(let r=1;r<=rng.e.r+1;r++){const v=cellV(ws,col+r);if(typeof v==="string"&&v.trim().startsWith(prefix))return r}return null}
+function guessDays(amount,grade,prefer){for(const t of [prefer,...Object.keys(RATE).filter(x=>x!==prefer)]){const rate=RATE[t][grade];if(!rate)continue;const d=Math.round(amount/rate*10)/10;
+  if(Math.abs(Math.floor(rate*d)-amount)<=1||Math.abs(Math.round(rate*d)-amount)<=1)return {t,rate,d}}return {t:null,rate:null,d:null}}
+
+async function parseKIDP(file,x){
+  const ws=x.wb.Sheets["작성 양식"],g=a=>cellV(ws,a);const kind=g("C16");
+  const c={유형:"KIDP",서비스분야:"디자인개발",파일:file.name,수행기관:g("C4"),선정분야목록:[g("C6"),g("D6"),g("E6")],참여기업:g("F10"),과제명:g("C11"),참여기업사업명:g("F11"),
+    분야:g("C12"),구매번호:g("F12"),계약기간:[dateStr(g("C13")),dateStr(g("F13"))],텍스트:{개발필요성:g("C14"),최종결과물:g("C18"),기대효과:g("C19")},
+    구분:kind,수량:typeof g("D16")==="number"?g("D16"):null,계약금액:Math.round(num(g("F16"))),부가세:Math.round(num(g("D46"))),
+    양식버전:x.wb.SheetNames.some(s=>s.includes("2026"))?"2026":"구양식"};
+  c.인건비항목={};for(let r=27;r<=32;r++)if(g("C"+r)&&num(g("D"+r)))c.인건비항목[g("C"+r)]={금액:Math.round(num(g("D"+r))),인력:g("F"+r)};
+  c.인건비=Math.round(num(g("D33")));c.직접비={};for(let r=34;r<=39;r++)if(num(g("D"+r)))c.직접비[g("C"+r)]={금액:Math.round(num(g("D"+r))),내역:g("F"+r),업체:g("G"+r)};
+  c.직접비항목명=[34,35,36,37,38,39].map(r=>g("C"+r));c.직접비합계=Math.round(num(g("D40")));
+  c.일반관리비항목명=[41,42,43].map(r=>g("C"+r));c.일반관리비합계=Math.round(num(g("D44")));
+  const prefer=RATE_BY_TYPE[kind]||"시각";const r0=findRow(ws,"3. 전문인력");c.전문인력=[];c.투입=[];c.인력합계=null;
+  if(r0){let r=r0+2;while(cellV(ws,"G"+r)!=="합계"&&r<r0+80){const name=cellV(ws,"D"+r);
+      if(name){const p={분야:cellV(ws,"C"+r),성명:String(name).trim(),등급:cellV(ws,"E"+r),경력:cellV(ws,"F"+r),인건비:Math.round(num(cellV(ws,"H"+r))),비고:cellV(ws,"I"+r)};c.전문인력.push(p);
+        if(p.인건비){const q=guessDays(p.인건비,p.등급,prefer);c.투입.push({성명:p.성명,등급:p.등급,분야:p.분야,단가표:q.t,단가:q.rate,일수:q.d,금액:p.인건비})}}r++}
+    if(cellV(ws,"G"+r)==="합계")c.인력합계=Math.round(num(cellV(ws,"H"+r)))}
+  const imgs=await sheetImages(x.zip,"작성 양식");const secs=EVID.map(([p,l])=>[findRow(ws,p),l]).filter(s=>s[0]).sort((a,b)=>a[0]-b[0]);
+  c.결과물이미지=imgs.filter(i=>i.row===17||i.row===18);c.증빙={};for(const [,l] of EVID)c.증빙[l]=[];
+  for(const i of imgs){if(i.row<=50)continue;let lab=null;for(const [rr,l] of secs)if(i.row>=rr)lab=l;if(lab)c.증빙[lab].push(i)}
+  return c}
+
+async function parseKODA(file,x){
+  const b=x.wb.Sheets["1. 기본정보"],t=x.wb.Sheets["2. 광고·홍보 목표"],f=x.wb.Sheets["4. 광고·홍보 집행 최종결과"],d=x.wb.Sheets["6. 세부광고자료"];
+  const c={유형:"KODA",서비스분야:"홍보/광고",파일:file.name,참여기업:cellV(b,"C6"),수행기관:cellV(b,"C16"),구매번호:cellV(b,"F24"),계약기간_원문:cellV(b,"C24"),정산요청금액:Math.round(num(cellV(b,"C25")))};
+  const ds=[...String(c.계약기간_원문??"").matchAll(/(20\d{2})\D+(\d{1,2})\D+(\d{1,2})/g)];c.계약기간=ds.length>=2?ds.slice(0,2).map(m=>`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`):[null,null];
+  const blk=(ws,a,z)=>{const o={};if(!ws)return o;for(let r=a;r<=z;r++){const k=cellV(ws,"C"+r);if(k)o[String(k).trim()]=cellV(ws,"D"+r)}return o};
+  c.목표={브랜드:cellV(t,"C3"),광고방식:cellV(t,"C4"),권역:cellV(t,"C5"),지역:cellV(t,"C6"),타겟:cellV(t,"C7"),목표:cellV(t,"C8")};
+  c.제안KPI=blk(t,9,14);c.최종광고방식=cellV(f,"C3");c.최종KPI=blk(f,4,9);c.게시물=[];
+  if(d){for(const [a,cell] of Object.entries(d)){if(a[0]==="!")continue;const v=cell.v;if(typeof v==="string"&&/^https?:/i.test(v.trim())){const ad=XLSX.utils.decode_cell(a);let like=null;
+      for(const off of [2,1,3]){const nv=cellV(d,XLSX.utils.encode_cell({r:ad.r,c:ad.c+off}));if(typeof nv==="number"||(typeof nv==="string"&&/^\d+$/.test(nv.trim()))){like=Math.round(num(nv));break}}
+      c.게시물.push({url:v.trim(),좋아요:like})}}}
+  const top=d?Object.entries(d).filter(([a])=>a[0]!=="!"&&XLSX.utils.decode_cell(a).r<20).map(([,x])=>String(x.v)).join(" "):"";
+  c.노출계정=[...top.matchAll(/(?:www\.)?(?:facebook|instagram|youtube|tiktok|x|twitter)\.com\/[\w.\-]+/g)].map(m=>m[0]);
+  c.이미지=[];for(const s of x.wb.SheetNames){for(const i of await sheetImages(x.zip,s)){i.시트=s;c.이미지.push(i)}}
+  c.텍스트={목표:c.목표.목표};return c}
+
+async function parseHWP(file){
+  const buf=new Uint8Array(await file.arrayBuffer());const cfb=XLSX.CFB.read(buf,{type:"array"});
+  const ent=n=>{const i=cfb.FullPaths.findIndex(p=>p.endsWith("/"+n)||p===n);return i>=0?cfb.FileIndex[i]:null};
+  const hdr=ent("FileHeader");const comp=hdr?(new DataView(Uint8Array.from(hdr.content).buffer).getUint32(36,true)&1):1;
+  const paras=[];const secs=cfb.FullPaths.map((p,i)=>[p,i]).filter(([p])=>/BodyText\/Section\d+$/.test(p)).sort();
+  for(const [,i] of secs){let data=Uint8Array.from(cfb.FileIndex[i].content);if(comp)data=pako.inflateRaw(data);const dv=new DataView(data.buffer);let p=0;
+    while(p+4<=data.length){const h=dv.getUint32(p,true);const tag=h&0x3ff;let sz=h>>>20;p+=4;if(sz===0xfff){sz=dv.getUint32(p,true);p+=4}
+      if(tag===67){let t=new TextDecoder("utf-16le").decode(data.subarray(p,p+sz));t=t.replace(/[\x00-\x1f][^\x00-\x1f]{0,6}[\x00-\x1f]/g,"");t=[...t].filter(ch=>ch>=" ").join("").trim();if(t)paras.push(t)}p+=sz}}
+  const full=paras.join("\n");const sq=s=>s.replace(/\s/g,"");
+  const block=(lab,stops)=>{const o=[];let on=false;for(const t of paras){const k=sq(t);if(k===sq(lab)){on=true;continue}if(on&&stops.map(sq).includes(k))break;if(on)o.push(t)}return o.join("\n")};
+  const cats=paras.filter(t=>t in SERVICE_CATALOG);const c={유형:"HWP",파일:file.name,원문:full,서비스분야:cats[0]||null};
+  const iv=paras.findIndex(t=>t==="분야");c.지원내용=iv>=0?(paras[iv+1]==="지원 내용"?paras[iv+3]:paras[iv+1]):null;
+  paras.forEach((t,i)=>{if(t==="수행기관")c.수행기관=paras[i+2];if(t==="참여기업")c.참여기업=paras[i+2]});
+  c.텍스트={목적:block("목 적",["내 용"]),내용:block("내 용",["결 과"]),결과:block("결 과",["소요예산"])};
+  let m=full.match(/서비스 계약 금액\s*\n?([\d,]+)\s*원/);c.계약금액=m?Math.round(num(m[1])):null;m=full.match(/정산 요청 금액\s*\n?([\d,]+)\s*원/);c.정산요청금액=m?Math.round(num(m[1])):null;
+  const dd=[...full.matchAll(/(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/g)].map(m=>`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`);
+  c.계약기간=dd.length>=2?dd.slice(0,2):[null,null];c.보고일=dd[2]||null;return c}
+
+async function parsePDF(file){
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const pages=[],sizes=[];
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});sizes.push([vp.width,vp.height]);
+    const tc=await pg.getTextContent();const lines=new Map();for(const it of tc.items){const y=Math.round(it.transform[5]);const k=[...lines.keys()].find(z=>Math.abs(z-y)<=2)??y;lines.set(k,(lines.get(k)||[]).concat([[it.transform[4],it.str]]))}
+    pages.push([...lines.entries()].sort((a,b)=>b[0]-a[0]).map(([,a])=>a.sort((p,q)=>p[0]-q[0]).map(z=>z[1]).join(" ").replace(/\s+/g," ").trim()).filter(Boolean).join("\n"))}
+  const text=pages.join("\n");const L=(text.match(/[A-Za-z]/g)||[]).length,H=(text.match(/[가-힣]/g)||[]).length,K=(text.match(/[぀-ヿ]/g)||[]).length,Z=(text.match(/[一-鿿]/g)||[]).length;
+  const tot=Math.max(1,L+H+K+Z);const lang={"영어":L/tot,"한국어":H/tot,"일본어":(K+Z*0.5)/tot,"중국어":K?0:Z/tot};const main=Object.entries(lang).sort((a,b)=>b[1]-a[1])[0][0];
+  return {유형:"PDF",파일:file.name,장수:doc.numPages,펼침면:sizes.filter(([w,h])=>w>h*1.2).length,쪽수:sizes.reduce((s,[w,h])=>s+(w>h*1.2?2:1),0),언어:main,언어비율:lang,텍스트전체:text}}
+
+async function detect(file){const ext=file.name.split(".").pop().toLowerCase();if(ext==="pdf")return "PDF";if(ext==="hwp")return "HWP";
+  if(["xlsx","xlsm"].includes(ext)){const x=await readXlsx(file);file._x=x;if(x.wb.SheetNames.includes("작성 양식"))return "KIDP";if(x.wb.SheetNames.includes("1. 기본정보"))return "KODA"}return null}
+
+/* ═════════ 검사: 디자인개발 ═════════ */
+function career(v){if(v==null||v==="")return null;const [y,m]=String(v).split(".");const a=parseInt(y),b=m?parseInt(m):0;return isNaN(a)?null:a+(isNaN(b)?0:b)/12}
+function staffPeriod(p,nb,period){const out=[];let m=nb.match(/(\d{2})\.(\d{2})\.(\d{2})\s*[-~]\s*(?:(\d{2})\.)?(\d{2})\.(\d{2})/);
+  if(m){const a=new Date(2000+ +m[1],+m[2]-1,+m[3]),b=new Date(m[4]?2000+ +m[4]:a.getFullYear(),+m[5]-1,+m[6]);const s=D(period[0]),e=D(period[1]);
+    const a2=s&&s>a?s:a,b2=e&&e<b?e:b;const wd=workdays(a2,b2);
+    out.push(p.일수&&p.일수>wd?F("오류","전문인력",`${p.성명} 근무기간 중 근무일(${wd}일)보다 투입일수(${p.일수}일)가 많음`,nb):F("주의","전문인력",`${p.성명} 계약기간 중 일부만 근무 – 근무일 ${wd}일 중 ${p.일수}일 투입`,nb));return out}
+  m=nb.match(/(\d{2})\.(\d{2})\.(\d{2})\s*(입사|까지|퇴사)/);
+  if(m){const dd=`20${m[1]}-${m[2]}-${m[3]}`,[s,e]=period;if(m[4]==="입사"&&s&&dd>s)out.push(F("주의","전문인력",`${p.성명} 계약기간 중 입사(${dd})`,"입사 이후 투입분만 인정"));
+    if(m[4]!=="입사"&&e&&dd<e)out.push(s&&dd<s?F("오류","전문인력",`${p.성명} 계약시작 전 퇴사(${dd})한 인력에 인건비 청구`,nb):F("주의","전문인력",`${p.성명} 계약기간 중 퇴사(${dd})`,"퇴사 전 투입분만 인정"))}
+  return out}
+function ledger(c,corp){const out=[];const s=D(c.계약기간[0]),e=D(c.계약기간[1]);if(!s||!e)return out;
+  for(const p of c.투입){const rows=[[s,e,p.일수||0,"이번 건"]];
+    for(const oc of corp){if(oc.구매번호===c.구매번호||!oc.계약기간||!oc.계약기간[0])continue;const os=D(oc.계약기간[0]),oe=D(oc.계약기간[1]);
+      if(os<=e&&oe>=s)for(const q of oc.투입||[])if(q.성명===p.성명)rows.push([os,oe,q.일수||0,`${oc.id} ${oc.참여기업}`])}
+    if(rows.length<2)continue;const a=new Date(Math.min(...rows.map(r=>r[0]))),b=new Date(Math.max(...rows.map(r=>r[1])));const wd=workdays(a,b);const tot=rows.reduce((x,r)=>x+r[2],0);
+    const det=`${dateStr(a)}~${dateStr(b)} 근무일 ${wd}일 / 겹치는 ${rows.length}건 합계 ${tot.toFixed(1)}일: `+rows.map(r=>`${r[3]} ${r[2]}일`).join(", ");
+    if(tot>wd)out.push(F("오류","전문인력",`${p.성명} 동시 투입일수가 근무일수 초과`,det));else if(tot>wd*0.7)out.push(F("주의","전문인력",`${p.성명} 동시 투입 비율 ${Math.round(tot/wd*100)}%`,det))}
+  // 월 22일·연 264일 (투입일수를 각 계약기간 근무일에 고르게 나눠 계산)
+  for(const p of c.투입){const rows=[[s,e,p.일수||0]];for(const oc of corp){if(oc.구매번호===c.구매번호||!oc.계약기간?.[0])continue;for(const q of oc.투입||[])if(q.성명===p.성명)rows.push([D(oc.계약기간[0]),D(oc.계약기간[1]),q.일수||0])}
+    const mon={},yr={};for(const [a,b,dd] of rows){const wd=workdays(a,b);if(!wd)continue;for(let t=new Date(a);t<=b;t.setDate(t.getDate()+1)){const w=t.getDay();if(!w||w>5)continue;const mk=dateStr(t).slice(0,7);mon[mk]=(mon[mk]||0)+dd/wd;yr[mk.slice(0,4)]=(yr[mk.slice(0,4)]||0)+dd/wd}}
+    const over=Object.entries(mon).filter(([k,v])=>v>22);if(over.length)out.push(F("참고","전문인력",`${p.성명} 월 투입 22일 초과 추정`,over.map(([k,v])=>`${k}: ${v.toFixed(1)}일`).join(", ")+" (계약기간 균등 배분 기준)"));
+    for(const [y,v] of Object.entries(yr))if(v>264)out.push(F("오류","전문인력",`${p.성명} ${y}년 투입 ${v.toFixed(0)}일 – 연 264일 초과`))}
+  return out}
+
+function checkKIDP(c,pdfs,corp){
+  const out=[];let C="기재사항";
+  const req={과제명:c.과제명,구매번호:c.구매번호,계약시작일:c.계약기간[0],계약종료일:c.계약기간[1],개발필요성:c.텍스트.개발필요성,최종결과물:c.텍스트.최종결과물,기대효과:c.텍스트.기대효과,참여기업사업명:c.참여기업사업명,계약금액:c.계약금액};
+  const miss=Object.entries(req).filter(([,v])=>v==null||v===""||v===0||v==="-").map(([k])=>k);if(!c.구분||["선택","-"].includes(c.구분))miss.push("계약범위 구분");
+  if(miss.length)out.push(F("오류",C,"필수 항목 미기재",miss.join(", ")+" – 결과보고서 내용 미기입 시 정산 불가"));
+  if(c.양식버전!=="2026")out.push(F("참고",C,"이전 연도 양식 사용","구양식으로도 승인된 사례가 있음. 최신 양식 권장"));
+  const s=D(c.계약기간[0]),e=D(c.계약기간[1]);if(s&&e&&e<s)out.push(F("오류",C,"계약종료일이 시작일보다 빠름"));
+  const bm=String(c.구매번호??"").match(/B(\d{4})(\d{2})(\d{2})-/);if(bm&&s){const bd=new Date(+bm[1],+bm[2]-1,+bm[3]);if(Math.abs((s-bd)/864e5)>7)out.push(F("주의",C,"구매번호 날짜와 계약시작일 차이",`구매번호 ${dateStr(bd)} / 계약시작 ${c.계약기간[0]}`))}
+  if(c.분야&&!c.선정분야목록.filter(Boolean).includes(c.분야))out.push(F("오류","정산범위","선정되지 않은 분야로 수행",`분야 '${c.분야}' / 선정분야 ${c.선정분야목록.filter(Boolean).join(", ")}`));
+  C="정산범위";const kind=c.구분;if(kind&&!(kind in RATE_BY_TYPE)&&!["선택","-"].includes(kind))out.push(F("오류",C,"서비스 구분이 디자인개발 범위가 아님",`구분 '${kind}'`));
+  const allt=Object.values(c.텍스트).map(v=>v??"").join(" ");if(!/영문|영어|일문|일본어|중문|중국어|다국어|외국어|해외|글로벌|English|global/i.test(allt))out.push(F("참고",C,"보고서에 외국어·해외 결과물이라는 표현이 없음"));
+  if(!pdfs.length)out.push(F("참고","결과물","결과물 원본(PDF) 미제출","원본 PDF를 같이 넣으면 언어·쪽수·다른 기업 문구 혼입까지 검사"));
+  C="금액산출";const L=c.인건비,Dd=c.직접비합계,G=c.일반관리비합계,T=c.계약금액;
+  if(T&&L+Dd+G!==T)out.push(F("오류",C,"계약금액 ≠ 인건비+직접비+일반관리비",`${won(L)}+${won(Dd)}+${won(G)} = ${won(L+Dd+G)} / 계약금액 ${won(T)}`));
+  if(L&&G>Math.floor(L*0.15))out.push(F("오류",C,"일반관리비 15% 한도 초과",`일반관리비 ${won(G)} > 인건비×15% ${won(Math.floor(L*0.15))}`));
+  const lim=kidpLimit(kind,c.수량);if(lim&&T>lim)out.push(F("오류",C,"정산한도 초과",`${kind} ${c.수량??""} → 한도 ${won(lim)} / 계약 ${won(T)}`));
+  if(kind==="카탈로그"&&!c.수량)out.push(F("오류",C,"카탈로그 페이지 수 미기재"));
+  if(kind==="카탈로그"&&c.수량&&c.수량<8)out.push(F("오류","정산범위",`카탈로그 ${c.수량}p – 최소 8p 미만`,"가이드: 카탈로그 최소 8p, 1p당 25만원, 최대 24p"));
+  if(kind==="카탈로그"&&c.수량&&c.수량%4)out.push(F("주의","정산범위",`카탈로그 ${c.수량}p – 4의 배수가 아님`,"종이 카탈로그는 4의 배수(빈 페이지 제외)"));
+  if(kind==="패키지"&&c.수량&&c.수량>3)out.push(F("오류","정산범위",`패키지 ${c.수량}종 – 최대 3종`));
+  if(c.인력합계!=null&&c.인력합계!==L)out.push(F("오류",C,"인건비 소계 ≠ 전문인력 인건비 상세내역 합계",`${won(L)} / ${won(c.인력합계)}`));
+  const sumP=c.투입.reduce((x,p)=>x+p.금액,0);if(sumP!==L)out.push(F("오류",C,"인력별 인건비 합 ≠ 인건비 소계",`인력별 합 ${won(sumP)} / 소계 ${won(L)}`));
+  if(T&&c.부가세&&c.부가세!==Math.floor(T*0.1))out.push(F("오류",C,"부가세가 계약금액의 10%가 아님",won(c.부가세)));
+  if(c.직접비항목명.some(Boolean)&&c.직접비항목명.join("|")!==DIRECT_ITEMS.join("|"))out.push(F("오류",C,"직접비 항목명 임의 수정",c.직접비항목명.join(", ")));
+  if(c.일반관리비항목명.some(Boolean)&&c.일반관리비항목명.join("|")!==GA_ITEMS.join("|"))out.push(F("오류",C,"일반관리비 항목명 임의 수정",c.일반관리비항목명.join(", ")));
+  for(const [k,v] of Object.entries(c.직접비)){if(!v.업체||/기재/.test(v.업체))out.push(F("오류",C,`직접비(${k}) 지급 업체명 미기재`));if(!v.내역||/기재/.test(v.내역))out.push(F("오류",C,`직접비(${k}) 세부내역 미기재`))}
+  if(T&&L&&!Dd){const sh=L/T;if(sh<0.865||sh>0.88)out.push(F("주의",C,`인건비 비중 ${(sh*100).toFixed(1)}% – 승인 사례 범위(87.0~87.6%) 밖`,"일반관리비 과다/과소 또는 산출 오류 가능성"))}
+  C="전문인력";const prefer=RATE_BY_TYPE[kind]||"시각";const names=new Set();for(const it of Object.values(c.인건비항목))for(const n of String(it.인력??"").split(/[,\s\/]+/))if(n&&!/기재/.test(n))names.add(n);
+  const used=new Set(c.투입.map(p=>p.성명));if(names.size&&[...names].sort().join()!==[...used].sort().join())out.push(F("주의",C,"세부산출내역 참여인력과 인건비 산출 인력이 다름",`세부산출내역: ${[...names].join(", ")} / 금액 있는 인력: ${[...used].join(", ")}`));
+  for(const p of c.투입){if(p.일수==null)out.push(F("오류",C,`${p.성명} 인건비가 노임단가×일수로 맞지 않음`,`${p.등급} ${won(p.금액)}`));else if(p.단가표!==prefer)out.push(F("주의",C,`${p.성명} 적용 단가표가 '${p.단가표}' (일반적으로 ${kind}는 '${prefer}')`))}
+  const inField=c.전문인력.filter(p=>p.분야===c.분야).length;if(c.분야&&c.전문인력.length&&inField<3)out.push(F("오류",C,`'${c.분야}' 분야 전문인력 ${inField}명 – 최소 3명`,"가이드: 해당 분야 전문인력 3인 이상 보유"));
+  if(kind==="홈페이지 B안"){const dev=String(c.텍스트.최종결과물??"").split("[개발내용]")[1]||"";const n=(dev.match(/^\s*\d+\s*\./gm)||[]).length;if(n<2)out.push(F("주의","정산범위",`홈페이지 B안 개발 시스템 ${n}개 기재`,"가이드: B안은 필수 시스템 2개 이상(관리자 페이지·맞춤 개발)"))}
+  const seen={};for(const p of c.전문인력)(seen[p.성명]=seen[p.성명]||new Set()).add(p.분야);for(const [n,fs] of Object.entries(seen))if(fs.size>1)out.push(F("오류",C,`${n} 수행분야 중복(1인 1분야)`,[...fs].join(", ")));
+  for(const p of c.투입){const st=c.전문인력.find(x=>x.성명===p.성명)||{};if(st.분야&&st.분야!==c.분야)out.push(F("주의",C,`${p.성명} 수행분야(${st.분야})가 과제 분야(${c.분야})와 다름`));
+    const y=career(st.경력);if(y!=null&&GRADE_MIN[p.등급]&&y<GRADE_MIN[p.등급])out.push(F("오류",C,`${p.성명} 등급(${p.등급})보다 경력(${st.경력})이 짧음`,"등급 상향 기재 → 인건비 과다 청구"));
+    if(st.비고)out.push(...staffPeriod(p,String(st.비고),c.계약기간))}
+  out.push(...ledger(c,corp));
+  C="증빙";const need=["전문인력확인서","4대보험 자격확인서","용역대가 산출내역서","부가세 입금증"];if(Dd)need.unshift("직접비 증빙");
+  for(const k of need)if(!c.증빙[k]?.length)out.push(F("오류",C,`${k} 미첨부`,"미첨부 시 정산 불가"));
+  for(const k of ["용역대가 산출내역서","부가세 입금증","직접비 증빙"])for(const i of c.증빙[k]||[])for(const oc of corp){if(oc.구매번호===c.구매번호)continue;
+    if((oc.증빙sha1?.[k]||[]).includes(i.sha1))out.push(F("고위험",C,`${k} 이미지가 다른 승인 건과 동일`,`${oc.id} ${oc.참여기업}`,oc.id))}
+  for(const oc of corp)if(c.구매번호&&oc.구매번호===c.구매번호)out.push(F("경고","기재사항","이미 승인된 구매번호",`${oc.id} ${oc.참여기업} – 중복 청구 여부 확인`,oc.id));
+  const key=normCo(c.참여기업);
+  for(const i of c.결과물이미지)for(const oc of corp){if(oc.구매번호===c.구매번호)continue;const same=oc.기업키===key;
+    for(const j of oc.결과물이미지||[]){if(i.sha1===j.sha1)out.push(F(same?"참고":"고위험","표절·재사용","결과물 이미지가 다른 승인 건과 동일"+(same?" (같은 기업)":""),`${oc.id} ${oc.참여기업}`,oc.id));
+      else if(!same&&i.hash&&j.hash&&hamming(i.hash,j.hash)<=5)out.push(F("경고","표절·재사용","결과물 이미지가 다른 승인 건과 매우 비슷함",`${oc.id} ${oc.참여기업}`,oc.id))}}
+  for(const p of pdfs)out.push(...checkPDF(p,c));
+  return out}
+
+function checkPDF(p,c,research){const out=[];const hn=(p.텍스트전체.match(/[가-힣]/g)||[]).length;
+  if(!research){if(p.언어==="한국어")out.push(F("오류","정산범위",`결과물 PDF(${p.파일})가 한국어 위주`,"외국어 결과물만 정산 범위"));
+    else{out.push(F("참고","결과물",`결과물 언어: ${p.언어}`,p.파일));if(hn>30)out.push(F("오류","정산범위",`결과물에 한글 ${hn}자 포함`,"가이드: 한글 혼용 결과물 불인정(BI·CI 매뉴얼 제외)"));else if(hn>0)out.push(F("주의","정산범위",`결과물에 한글 ${hn}자 포함`,"한글 혼용 여부 확인"))}}
+  if(c&&c.구분==="카탈로그"&&c.수량){if(p.쪽수!==c.수량)out.push(F("오류","결과물",`결과물 쪽수(${p.쪽수}p)와 계약 페이지 수(${c.수량}p)가 다름`,`${p.장수}장(펼침면 ${p.펼침면}장은 2쪽으로 계산)`));else out.push(F("참고","결과물",`결과물 쪽수 ${p.쪽수}p = 계약 페이지 수`))}
+  const cnt={};for(const x of p.텍스트전체.split("\n").map(s=>s.trim()))if(x.length>=40)cnt[x]=(cnt[x]||0)+1;const dup=Object.keys(cnt).filter(k=>cnt[k]>1);
+  if(dup.length)out.push(F("주의","결과물",`결과물 안에 같은 문단이 반복됨 (${dup.length}개)`,dup.slice(0,3).map(x=>x.slice(0,80)).join(" / ")));return out}
+
+/* ═════════ 검사: 광고·HWP ═════════ */
+function checkKODA(c){const out=[];
+  if(!c.구매번호)out.push(F("오류","기재사항","서비스구매번호 미기재"));if(!c.정산요청금액)out.push(F("오류","기재사항","정산 요청 금액 미기재"));
+  if(!c.계약기간[0])out.push(F("오류","기재사항","서비스 계약기간을 읽을 수 없음",String(c.계약기간_원문??"")));
+  const way=c.목표.광고방식;if(!(way in KODA_KPI))out.push(F("오류","정산범위",`광고 방식 '${way}'이 정해진 방식이 아님`));
+  if(c.최종광고방식&&c.최종광고방식!==way)out.push(F("오류","정산범위","목표 광고방식과 최종결과 광고방식이 다름",`${way} / ${c.최종광고방식}`));
+  const region=c.목표.권역,wrong=Object.keys(COUNTRY_REGION).filter(k=>String(c.목표.지역??"").includes(k)&&COUNTRY_REGION[k]!==region);
+  if(wrong.length)out.push(F("주의","정산범위",`광고 권역(${region})과 다른 권역 국가 포함`,wrong.map(k=>`${k}(${COUNTRY_REGION[k]})`).join(", ")));
+  const acc=c.노출계정.join(" ");for(const [k,v] of Object.entries({vietnam:"베트남",japan:"일본",usa:"미국",china:"중국"}))if(new RegExp(`[._]${k}\\b`,"i").test(acc)&&!String(c.목표.지역??"").includes(v))out.push(F("주의","정산범위",`노출 계정이 '${v}' 계정인데 광고 지역에 없음`,acc));
+  for(const [k,pv] of Object.entries(c.제안KPI)){if(typeof pv!=="number")continue;const fv=c.최종KPI[k];
+    if(fv==null||fv===""||fv==="-")out.push(F("오류","성과지표",`KPI '${k}' 최종 결과 미기재`,`제안 ${pv.toLocaleString()}`));else if(num(fv)<pv)out.push(F("오류","성과지표",`KPI '${k}' 미달`,`제안 ${pv.toLocaleString()} → 결과 ${num(fv).toLocaleString()}`))}
+  const np=num(c.최종KPI["콘텐츠(게시글) 수량"]),urls=c.게시물.map(x=>x.url);if(np&&urls.length<np)out.push(F("오류","성과지표","보고한 게시글 수보다 증빙 URL이 적음",`보고 ${np} / URL ${urls.length}`));
+  const du=[...new Set(urls.filter((u,i)=>urls.indexOf(u)!==i))];if(du.length)out.push(F("오류","성과지표","같은 게시물 URL이 중복 기재됨",du.slice(0,5).join(", ")));
+  const likes=c.게시물.map(x=>x.좋아요).filter(x=>x!=null),rep=num(c.최종KPI["좋아요수"]);if(likes.length&&rep){const sm=likes.reduce((a,b)=>a+b,0);if(Math.abs(sm-rep)/rep>0.1)out.push(F("주의","성과지표","보고한 좋아요 수와 게시물별 좋아요 합계가 다름",`보고 ${rep.toLocaleString()} / URL별 합계 ${sm.toLocaleString()}`))}
+  const pp=num(c.제안KPI["콘텐츠(게시글) 수량"]);const fm=["좋아요수","노출수"].filter(k=>pp&&[pp*10,pp*100].includes(num(c.제안KPI[k])));if(fm.length)out.push(F("참고","성과지표","제안 KPI가 게시글 수의 배수(×10, ×100)로 작성됨",fm.join(", ")));
+  const sh=p=>c.이미지.filter(i=>String(i.시트).startsWith(p));if(!sh("5.").length)out.push(F("오류","증빙","매체 관리자 화면(대시보드) 캡처 미첨부"));
+  if(!sh("6.").length)out.push(F("오류","증빙","세부 광고 게재 증빙 이미지 미첨부"));if(!sh("3.").length)out.push(F("오류","증빙","광고 시안 미첨부"));
+  return out}
+function checkHWP(c,pdfs){const out=[];const cat=c.서비스분야;
+  if(!cat)out.push(F("오류","정산범위","서비스 분야를 확인할 수 없음"));else{const body=[c.지원내용,...Object.values(c.텍스트)].join(" ");if(!SERVICE_CATALOG[cat].some(k=>body.includes(k)))out.push(F("주의","정산범위",`지원 내용이 '${cat}' 소분류와 맞지 않음`))}
+  if(c.계약금액&&c.정산요청금액&&c.정산요청금액>c.계약금액)out.push(F("오류","금액산출","정산요청금액 > 계약금액"));if(!c.정산요청금액)out.push(F("오류","기재사항","정산 요청 금액을 읽을 수 없음"));
+  const [s,e]=c.계약기간;if(!s)out.push(F("오류","기재사항","과업기간 미기재"));else if(c.보고일&&c.보고일<e)out.push(F("주의","기재사항","보고일이 과업 종료일보다 빠름"));
+  if(s&&e&&cat==="조사/일반 컨설팅"&&workdays(D(s),D(e))<15)out.push(F("주의","정산범위","과업기간이 짧음",`근무일 ${workdays(D(s),D(e))}일`));
+  if(/참조|별첨|첨부/.test(c.텍스트.결과||"")&&!pdfs.length)out.push(F("주의","증빙","결과에 '완료 보고서 참조'라고 되어 있으나 상세 보고서 미제출"));
+  for(const k of ["목적","내용","결과"])if(!c.텍스트[k])out.push(F("오류","기재사항",`'${k}' 미기재`));
+  const minP=cat==="조사/일반 컨설팅"?80:cat==="브랜드 개발/관리"?60:0;
+  for(const p of pdfs){out.push(...checkPDF(p,null,true));if(minP&&p.장수<=minP)out.push(F("오류","정산범위",`상세 보고서 ${p.장수}p – ${minP}p 이하 불인정`,`가이드: ${cat} 보고서 ${minP}p 이하 정산 불가`))}
+  if(c.정산요청금액>20000000)out.push(F("참고","기재사항","2,000만원 초과 – 사업수행계획서 사전 승인 여부 확인"));
+  return out}
+function words6(t){const w=String(t??"").replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean);const s=new Set();for(let i=0;i+6<=w.length;i++)s.add(w.slice(i,i+6).join(" "));return s}
+function plagRate(sub,corp){const out=[];const mine=new Set();for(const [k,t] of Object.entries(sub.텍스트))if(k.startsWith("결과물PDF"))for(const x of words6(t))mine.add(x);if(mine.size<50)return out;
+  for(const oc of corp){if(oc.구매번호&&oc.구매번호===sub.구매번호)continue;const os=new Set();for(const t of Object.values(oc.텍스트||{}))for(const x of words6(t))os.add(x);let k=0;for(const x of mine)if(os.has(x))k++;const r=k/mine.size;
+    const same=oc.기업키===sub.기업키;if(same&&r>=0.5)out.push(F("오류","표절·재사용",`자기표절률 ${(r*100).toFixed(0)}% (같은 기업 ${oc.id}) – 50% 이상 불인정`));
+    else if(!same&&r>=0.3)out.push(F("오류","표절·재사용",`표절률 ${(r*100).toFixed(0)}% (${oc.id} ${oc.참여기업}) – 30% 이상 불인정`,"6어절 기준"));else if(!same&&r>=0.1)out.push(F("주의","표절·재사용",`표절률 ${(r*100).toFixed(0)}% (${oc.id} ${oc.참여기업})`,"6어절 기준"))}
+  return out}
+
+/* ═════════ 공통: 표절·재사용 ═════════ */
+function checkSimilarity(sub,corp){
+  const out=[],marks={};const key=sub.기업키;const common=new Set();for(const t of Object.values(sub.텍스트))for(const x of specLines(t))common.add(x);
+  for(const oc of corp)for(const t of Object.values(oc.텍스트||{}))for(const x of specLines(t))common.add(x);
+  const ocSents=new Map(corp.map(oc=>{const s=new Set();for(const v of Object.values(oc.텍스트||{}))for(const x of sentences(v))s.add(x);return [oc.id,s]}));
+  for(const [field,txt] of Object.entries(sub.텍스트)){const ss=sentences(txt).filter(x=>!common.has(x));if(!ss.length)continue;
+    for(const oc of corp){if(oc.구매번호&&oc.구매번호===sub.구매번호)continue;const same=oc.기업키===key;const os=ocSents.get(oc.id);const com=ss.filter(x=>os.has(x));
+      let jac=0;for(const [ok,ot] of Object.entries(oc.텍스트||{}))if(ok===field||field.startsWith("결과물PDF")||ok==="결과물PDF")jac=Math.max(jac,jaccard(txt,ot));
+      if(!com.length&&jac<SIM_NOTICE)continue;
+      for(const x of com)(marks[x]=marks[x]||[]).push({id:oc.id,co:oc.참여기업,same});
+      if(same){if(com.length)out.push(F("참고","표절·재사용",`[${field}] 같은 기업의 이전 승인 건과 같은 문장 ${com.length}개`,`${oc.id} ${oc.구분||""}`,oc.id));continue}
+      const whole=com.length&&com.length===ss.length;
+      const lvl=com.length||jac>=SIM_WARN?"경고":"주의";
+      const title=whole?`[${field}] 다른 기업 승인 건과 칸 전체가 같음`:com.length?`[${field}] 다른 기업 승인 건과 같은 문장 ${com.length}개 (음영 표시)`:`[${field}] 다른 기업 승인 건과 표현이 비슷함`;
+      out.push(F(lvl,"표절·재사용",title,`${oc.id} ${oc.참여기업} (${oc.업종||"-"}) · 유사도 ${Math.round(jac*100)}%`+(com.length?` · 예: “${com[0].slice(0,50)}…”`:""),oc.id))}}
+  return {out,marks}}
+function checkTypos(sub,corp){const out=[],found=[];const all=Object.values(sub.텍스트).join(" ");
+  for(const t of KNOWN_TYPOS){if(!all.includes(t))continue;found.push(t);const others=corp.filter(oc=>oc.기업키!==sub.기업키&&Object.values(oc.텍스트||{}).some(v=>String(v).includes(t)));
+    out.push(others.length?F("경고","표절·재사용",`다른 기업 승인 건과 같은 오타 '${t}'`,"같은 오타 반복 = 복사·붙여넣기 흔적: "+others.slice(0,4).map(o=>`${o.id} ${o.참여기업}`).join(", "),others[0].id):F("참고","오타",`오타 '${t}'`))}
+  return {out,found}}
+function checkEntities(sub,corp){const out=[],seen=new Set();
+  for(const [field,txt] of Object.entries(sub.텍스트)){const low=txt.toLowerCase(),ns=normCo(txt);
+    for(const oc of corp){if(oc.기업키===sub.기업키)continue;const hits=[];const ok=oc.기업키||"";if(ok.length>=3&&ns.includes(ok))hits.push(`기업명 '${oc.참여기업}'`);
+      for(const en of oc.영문명||[])if(en.length>=4&&new RegExp("(?<![A-Za-z])"+en.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Za-z])").test(low))hits.push(`영문명 '${en}'`);
+      for(const dm of oc.도메인||[])if(low.includes(dm.toLowerCase()))hits.push(`도메인 '${dm}'`);for(const ph of oc.고유문구||[])if(low.includes(ph.toLowerCase()))hits.push(`고유문구 '${ph}'`);
+      if(hits.length){const k=field+oc.id;if(seen.has(k))continue;seen.add(k);out.push(F("고위험","표절·재사용",`[${field}] 다른 기업(${oc.참여기업}) 정보가 들어 있음`,[...new Set(hits)].join(", ")+` – ${oc.id} 결과물·보고서 재사용 의심`,oc.id))}}}
+  return out}
+function detectIndustry(t){const sc={};for(const [ind,kws] of Object.entries(INDUSTRY)){const h=kws.filter(k=>kwIn(k,t));if(h.length)sc[ind]=h}return sc}
+function checkIndustry(sub,corp){const out=[];let own=sub.업종;if(!own){const oc=corp.find(o=>o.기업키===sub.기업키&&o.업종);own=oc?.업종}
+  const tot=detectIndustry(Object.values(sub.텍스트).join(" "));if(!own&&Object.keys(tot).length)own=Object.entries(tot).sort((a,b)=>b[1].length-a[1].length)[0][0];sub.추정업종=own;
+  for(const [field,txt] of Object.entries(sub.텍스트))for(const [ind,h] of Object.entries(detectIndustry(txt))){if(ind===own)continue;const ex=(txt.split(/[\n.]/).find(s=>h.some(k=>kwIn(k,s)))||"").trim().slice(0,70);
+    out.push(F("경고","표절·재사용",`[${field}] 업종에 맞지 않는 표현 (${ind})`,`이 기업 업종: ${own||"미상"} / 발견: ${h.join(", ")} / “${ex}”`))}
+  return out}
+
+function verdict(fs){const lv=new Set(fs.map(f=>f.level));if(lv.has("고위험"))return ["고위험","다른 기업 정보 혼입·증빙 재사용 등 – 정산 불가 및 부정 의심 위험"];
+  if(lv.has("오류"))return ["정산 불가","정산 기준 위반 – 수정·보완 후 제출"];if(lv.has("경고"))return ["보완 권고","다른 기업과 같은 문장 등 강화된 기준에서 지적될 수 있음 – 수정 권장"];
+  if(lv.has("주의"))return ["확인 필요","정산 기준은 충족, 일부 항목 확인 필요"];return ["적합","정산 기준 충족"]}
+
+/* ═════════ 실행 ═════════ */
+async function runChecks(){
+  const groups=[];const mains=FILES.filter(f=>["KIDP","KODA","HWP"].includes(f.type)),pdfF=FILES.filter(f=>f.type==="PDF");
+  for(const m of mains)groups.push({main:m,pdfs:[]});if(groups.length===1)groups[0].pdfs=pdfF;else if(!groups.length)for(const p of pdfF)groups.push({main:null,pdfs:[p]});
+  else for(const p of pdfF){const nm=normCo(p.file.name);const g=groups.find(g=>g.parsed&&([g.parsed.구매번호,normCo(g.parsed.참여기업)].some(k=>k&&nm.includes(k))))||groups[0];g.pdfs.push(p)}
+  const res=[];
+  for(const g of groups){setStatus(`<span class="spin"></span>${esc(g.main?.file.name||g.pdfs[0].file.name)} 읽는 중…`,true);
+    const main=g.main?(g.main.type==="KIDP"?await parseKIDP(g.main.file,g.main.file._x):g.main.type==="KODA"?await parseKODA(g.main.file,g.main.file._x):await parseHWP(g.main.file)):null;
+    const pdfs=[];for(const p of g.pdfs)pdfs.push(await parsePDF(p.file));
+    let fs=[];if(main?.유형==="KIDP")fs=checkKIDP(main,pdfs,CORPUS);else if(main?.유형==="KODA")fs=checkKODA(main);else if(main?.유형==="HWP")fs=checkHWP(main,pdfs);else for(const p of pdfs)fs.push(...checkPDF(p,null));
+    const texts={};if(main)for(const [k,v] of Object.entries(main.텍스트||{}))if(v)texts[k]=String(v);for(const p of pdfs)texts[pdfs.length>1?`결과물PDF:${p.파일}`:"결과물PDF"]=p.텍스트전체;
+    const sub={기업키:normCo(main?.참여기업),구매번호:main?.구매번호,텍스트:texts,업종:$("#industry").value||null};
+    const sim=checkSimilarity(sub,CORPUS),ty=checkTypos(sub,CORPUS);
+    fs.push(...checkEntities(sub,CORPUS),...sim.out,...ty.out,...checkIndustry(sub,CORPUS),...plagRate(sub,CORPUS));
+    fs.sort((a,b)=>LEVELS[b.level]-LEVELS[a.level]);res.push({main,pdfs,sub,findings:fs,marks:sim.marks,typos:ty.found,verdict:verdict(fs),ai:null})}
+  return res}
+
+function setStatus(h,busy){$("#status").innerHTML=h;$("#runBtn").disabled=busy||!FILES.length}
+
+/* ═════════ Claude 종합 검수 ═════════ */
+async function evidenceBlobs(r,max){const m=r.main;const out=[];if(!m)return out;
+  const pick=[];if(m.유형==="KIDP"){for(const k of ["전문인력확인서","4대보험 자격확인서","부가세 입금증","용역대가 산출내역서","직접비 증빙"])for(const i of m.증빙[k]||[])pick.push([k,i])}
+  else if(m.유형==="KODA"){for(const i of m.이미지.filter(i=>String(i.시트).startsWith("5.")))pick.push(["매체 관리자 화면",i])}
+  for(const [k,i] of pick.slice(0,max)){try{const bmp=await createImageBitmap(i.blob);const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height));const cv=document.createElement("canvas");cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);
+    cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);out.push([k,await new Promise(res=>cv.toBlob(res,"image/jpeg",0.85))])}catch(e){}}
+  return out}
+function aiPrompt(r,imgLabels){const m=r.main||{};const brief={유형:m.유형,서비스:m.서비스분야,구분:m.구분||m.지원내용||m.목표?.광고방식,참여기업:m.참여기업,구매번호:m.구매번호,계약기간:m.계약기간,계약금액:m.계약금액||m.정산요청금액,
+  정산요청일:$("#reqDate").value||null,부가세:m.부가세,인건비:m.인건비,일반관리비:m.일반관리비합계,투입:m.투입,제안KPI:m.제안KPI,최종KPI:m.최종KPI,게시물수:m.게시물?.length,
+  결과물PDF:r.pdfs.map(p=>({파일:p.파일,쪽수:p.쪽수,언어:p.언어}))};
+  const txt=Object.entries(r.sub.텍스트).map(([k,v])=>`### ${k}\n${String(v).slice(0,k.startsWith("결과물PDF")?14000:4000)}`).join("\n\n");
+  const auto=r.findings.filter(f=>f.level!=="참고").map(f=>`- [${f.level}] ${f.title} ${f.detail?("("+f.detail.slice(0,120)+")"):""}`).join("\n")||"- 없음";
+  return `너는 수출바우처 수행기관의 정산 검수 책임자다. 아래 결과보고서를 정산가이드 기준으로 꼼꼼히 검수해라. 자동 검사 결과는 이미 계산된 것이니 중복해서 다시 쓰지 말고, 사람이 읽어야 알 수 있는 문제(오타·비문, 정산 범위 적합성, 가이드 위반 소지, 과장·허위로 보일 표현, 다른 기업·업종 정보가 섞인 흔적, 증빙 이미지의 날짜·금액)를 찾아라.
+
+[정산가이드 요약]
+${GUIDE?GUIDE.slice(0,16000):"(요약 없음: 일반 원칙 적용 – 외국어 결과물, 계약기간 내 수행·증빙, 증빙서류 정산요청일 30일 이내 발급, 일반관리비 인건비 15% 이내, 중복·쪼개기 청구 금지, 타 기업 결과물 재사용 금지)"}
+
+[보고서 요약 데이터]
+${JSON.stringify(brief)}
+
+[자동 검사 결과]
+${auto}
+
+[보고서·결과물 텍스트]
+${txt}
+
+${imgLabels.length?`[첨부 이미지] 순서대로: ${imgLabels.join(", ")}. 각 이미지에서 발급일(출력일)·거래일·금액을 읽고 정산 기준(정산요청일 30일 이내 발급, 부가세는 계약금액의 10%, 서비스 완료 후 송금, 광고 대시보드 수치가 보고 KPI와 맞는지)과 비교해라.`:""}
+
+JSON 하나만 출력. 형식:
+{"종합의견":"3~5문장","정산적합성":{"판정":"적합|보완 필요|부적합","근거":["..."]},
+"오타":[{"원문":"틀린 표기","수정":"바른 표기","위치":"필드명"}],
+"검수의견":[{"등급":"오류|경고|주의|참고","분류":"정산범위|금액|증빙|표현|표절·재사용|기타","내용":"무엇이 문제인지","근거":"가이드 조항 또는 근거"}],
+"증빙판독":[{"서류":"...","읽은날짜":"YYYY-MM-DD 또는 null","읽은금액":"... 또는 null","판단":"..."}]}
+오타는 맞춤법·띄어쓰기·영문 철자 오류만, 확실한 것만. 없으면 빈 배열.`}
+async function runAI(r,box){
+  if(!sampleFn){box.innerHTML='<p class="det">이 화면에서는 Claude 검수를 사용할 수 없습니다. claude.ai에서 열어 주세요.</p>';return}
+  box.innerHTML='<p><span class="spin"></span>Claude가 검수하고 있습니다… (보통 30초~2분)</p>';
+  let imgs=[],labels=[];try{const lim=await sampleFn.limits();if(lim?.images){const ev=await evidenceBlobs(r,Math.min(lim.images.maxCount||4,6));imgs=ev.map(x=>x[1]);labels=ev.map(x=>x[0])}}catch(e){}
+  try{const j=await sampleFn.json(aiPrompt(r,labels),{modelTier:"complex",images:imgs.length?imgs:undefined});r.ai=j;
+    for(const o of j.검수의견||[])if(LEVELS[o.등급]!=null)r.findings.push(F(o.등급,"Claude 검수",o.내용,o.근거||""));
+    for(const t of j.오타||[])r.findings.push(F("참고","오타",`'${t.원문}' → '${t.수정}'`,t.위치||""));
+    r.findings.sort((a,b)=>LEVELS[b.level]-LEVELS[a.level]);r.verdict=verdict(r.findings)}
+  catch(e){r.ai={error:e.code||"error",message:e.message}}}
+
+/* ═════════ 리포트 그리기 ═════════ */
+const HL=["h1","h2","h3","h4","h5"];
+function highlight(text,marks,typos,colorOf){const segs=splitSegs(text);
+  return segs.map(seg=>{const k=sentKey(seg);let h=esc(seg);for(const t of typos)h=h.split(esc(t)).join(`<mark class="typo">${esc(t)}</mark>`);
+    const m=k.length>=15&&marks[k];if(!m)return h;const other=m.find(x=>!x.same);const cls=other?colorOf(other.id):"hs";
+    return `<mark class="${cls}" title="${esc(m.map(x=>x.id+" "+x.co).join(", "))}와 같은 문장">${h}</mark>`}).join("")}
+function renderResult(r,idx){
+  const m=r.main||{};const [v,vd]=r.verdict;const cnt={};for(const k of Object.keys(LEVELS))cnt[k]=0;for(const f of r.findings)cnt[f.level]++;
+  const kv=[["파일",[m.파일,...r.pdfs.map(p=>p.파일)].filter(Boolean).join(", ")]];
+  if(m.유형==="KIDP")kv.push(["참여기업",m.참여기업],["구매번호",m.구매번호],["서비스",`디자인개발 · ${m.구분??""} ${m.수량??""}`],["계약기간",(m.계약기간||[]).join(" ~ ")],["계약금액",won(m.계약금액)],["인건비",won(m.인건비)],["일반관리비",won(m.일반관리비합계)],["직접비",won(m.직접비합계)]);
+  else if(m.유형==="KODA")kv.push(["참여기업",m.참여기업],["구매번호",m.구매번호],["서비스",`홍보/광고 · ${m.목표.광고방식??""}`],["계약기간",m.계약기간_원문],["정산요청",won(m.정산요청금액)],["광고 지역",`${m.목표.권역??""} / ${m.목표.지역??""}`]);
+  else if(m.유형==="HWP")kv.push(["참여기업",m.참여기업],["서비스",`${m.서비스분야??""} · ${m.지원내용??""}`],["과업기간",(m.계약기간||[]).join(" ~ ")],["계약금액",won(m.계약금액)],["정산요청",won(m.정산요청금액)]);
+  kv.push(["추정 업종",r.sub.추정업종||"-"],["검수일",dateStr(new Date())]);
+  const table=fs=>`<div class="tbl"><table><thead><tr><th>등급</th><th>분류</th><th>내용</th></tr></thead><tbody>${fs.map(f=>`<tr><td class="lv"><span class="pill l-${f.level}">${f.level}</span></td><td class="cat">${esc(f.category)}</td><td>${esc(f.title)}${f.detail?`<div class="det">${esc(f.detail)}</div>`:""}</td></tr>`).join("")}</tbody></table></div>`;
+  const main=r.findings.filter(f=>f.level!=="참고"),note=r.findings.filter(f=>f.level==="참고");
+  const ids=[];for(const arr of Object.values(r.marks))for(const x of arr)if(!x.same&&!ids.includes(x.id))ids.push(x.id);const colorOf=id=>HL[ids.indexOf(id)%HL.length];
+  const typos=[...r.typos,...((r.ai?.오타)||[]).map(t=>t.원문).filter(t=>t&&t.length>=2)];
+  const txtFields=Object.entries(r.sub.텍스트).filter(([k])=>!k.startsWith("결과물PDF"));
+  const pdfMarked=Object.entries(r.sub.텍스트).filter(([k])=>k.startsWith("결과물PDF")).map(([k,t])=>[k,t.split("\n").filter(l=>r.marks[sentKey(l)]||typos.some(x=>l.includes(x)))]).filter(([,ls])=>ls.length);
+  let h=`<section class="card" id="res${idx}"><div class="head"><div><h2>${esc(m.참여기업||r.pdfs[0]?.파일||"검수 대상")}</h2><div class="det">${esc(vd)}</div></div><span class="stamp v-${v.replace(/\s/g,"")}">${esc(v)}</span></div>
+  <div class="kv">${kv.map(([k,x])=>`<div><span>${esc(k)}</span><span class="${/금액|인건비|관리비|직접비|정산요청/.test(k)?"num":""}" style="color:var(--ink);font-size:14px">${esc(x)}</span></div>`).join("")}</div>
+  <div class="counts">${Object.keys(LEVELS).map(k=>`<span class="pill l-${k}">${k} ${cnt[k]}</span>`).join("")}</div>
+  <h3>검수 결과</h3>${main.length?table(main):'<p class="det">확인이 필요한 항목이 없습니다.</p>'}`;
+  if(r.ai&&!r.ai.error){const a=r.ai;h+=`<h3>Claude 종합 의견</h3><div class="ai"><p><span class="pill ${a.정산적합성?.판정==="적합"?"l-참고":a.정산적합성?.판정==="부적합"?"l-오류":"l-경고"}">${esc(a.정산적합성?.판정||"-")}</span> ${esc(a.종합의견||"")}</p>
+    ${(a.정산적합성?.근거||[]).length?`<ul>${a.정산적합성.근거.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+    ${(a.증빙판독||[]).length?`<div class="tbl"><table><thead><tr><th>증빙</th><th>읽은 날짜</th><th>읽은 금액</th><th>판단</th></tr></thead><tbody>${a.증빙판독.map(e=>`<tr><td>${esc(e.서류)}</td><td class="num">${esc(e.읽은날짜??"-")}</td><td class="num">${esc(e.읽은금액??"-")}</td><td>${esc(e.판단)}</td></tr>`).join("")}</tbody></table></div>`:""}</div>`}
+  else if(r.ai?.error)h+=`<h3>Claude 종합 의견</h3><p class="det">${esc(aiErr(r.ai.error))}</p>`;
+  if(txtFields.length||pdfMarked.length){h+=`<h3>보고서 문장 비교 · 오타 표시</h3>`;
+    if(ids.length)h+=`<div class="keys">${ids.map(id=>{const c=CORPUS.find(x=>x.id===id);return `<span><i class="${colorOf(id)}" style="background:var(--${colorOf(id).replace("h","hl")})"></i>${esc(id)} ${esc(c?.참여기업||"")}과 같은 문장</span>`}).join("")}<span><i style="background:var(--hlsame)"></i>같은 기업 이전 건</span><span><mark class="typo">오타</mark> 표시</span></div>`;
+    for(const [k,t] of txtFields)h+=`<div class="txt"><span class="lab">${esc(k)}</span>${highlight(t,r.marks,typos,colorOf)}</div>`;
+    for(const [k,ls] of pdfMarked)h+=`<div class="txt"><span class="lab">${esc(k)} – 표시된 줄만</span>${ls.slice(0,40).map(l=>highlight(l,r.marks,typos,colorOf)).join("\n")}</div>`}
+  if(note.length)h+=`<details><summary>참고 사항 ${note.length}건</summary>${table(note)}</details>`;
+  if(m.투입?.length)h+=`<details><summary>투입 인력 산출 내역</summary><div class="tbl"><table><thead><tr><th>성명</th><th>등급</th><th>단가표</th><th>단가</th><th>일수</th><th>금액</th></tr></thead><tbody>${m.투입.map(p=>`<tr><td>${esc(p.성명)}</td><td>${esc(p.등급)}</td><td>${esc(p.단가표??"?")}</td><td class="num">${won(p.단가)}</td><td class="num">${esc(p.일수)}일</td><td class="num">${won(p.금액)}</td></tr>`).join("")}</tbody></table></div></details>`;
+  h+=`<div class="actions" data-noprint><button class="ghost" data-pdf="${idx}">PDF로 저장</button>${r.ai||!sampleFn?"":`<button class="ghost" data-ai="${idx}">Claude 종합 검수</button>`}<span data-reg="${idx}"></span></div></section>`;
+  return h}
+function aiErr(c){return {not_granted:"Claude 사용이 허용되지 않았습니다. 페이지의 권한 메뉴에서 허용할 수 있습니다.",rate_limited:"요청이 많습니다. 잠시 후 다시 눌러 주세요.",images_unavailable:"이 화면에서는 이미지를 보낼 수 없어 증빙 판독은 생략했습니다."}[c]||"Claude 검수를 완료하지 못했습니다. 다시 시도해 주세요."}
+
+async function renderAll(){const box=$("#results");box.innerHTML=LAST.map(renderResult).join("");
+  box.querySelectorAll("[data-pdf]").forEach(b=>b.onclick=()=>exportPDF(+b.dataset.pdf,b));
+  box.querySelectorAll("[data-ai]").forEach(b=>b.onclick=async()=>{const i=+b.dataset.ai;const holder=document.createElement("div");b.replaceWith(holder);await runAI(LAST[i],holder);renderAll()});
+  if(userNS&&dbNS&&await userNS.canEdit().catch(()=>false))box.querySelectorAll("[data-reg]").forEach(s=>{const i=+s.dataset.reg;if(LAST[i].main&&!LAST[i].registered){const b=document.createElement("button");b.className="ghost";b.textContent="승인 자료로 등록";b.onclick=()=>regForm(i,s);s.appendChild(b)}})}
+
+/* ═════════ PDF 저장 ═════════ */
+async function exportPDF(i,btn){
+  if(!downloadsNS){btn.textContent="이 화면에서는 저장할 수 없습니다";return}
+  const el=$("#res"+i);const old=btn.textContent;btn.disabled=true;btn.textContent="PDF 만드는 중…";const root=document.documentElement,prev=root.getAttribute("data-theme");
+  const opened=[...el.querySelectorAll("details:not([open])")];opened.forEach(d=>d.open=true);root.setAttribute("data-theme","light");
+  try{await document.fonts.ready;const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4"});const W=190,PH=277,M=10;let y=M;
+    const header=document.createElement("div");header.className="card";header.style.cssText="border:0;padding:0 0 6px";header.innerHTML=`<div style="font-size:12px;color:var(--sub)">수출바우처 정산 검수 리포트 · 생성 ${new Date().toLocaleString("ko-KR")} · 기준 데이터 ${CORPUS.length}건</div>`;
+    el.prepend(header);
+    const collect=n=>{if(n.hasAttribute?.("data-noprint"))return [];if(n.classList?.contains("tbl"))return [...n.querySelectorAll("tr")];
+      if(n.tagName==="DETAILS")return [...n.children].flatMap(collect);if(n.classList?.contains("ai")||n.classList?.contains("txt"))return n.offsetHeight>600?[...n.children]:[n];return [n]};
+    const blocks=[...el.children].flatMap(collect);
+    for(const b of blocks){const cv=await html2canvas(b,{scale:2,backgroundColor:"#ffffff",windowWidth:el.scrollWidth});const hmm=cv.height*W/cv.width;
+      if(hmm<=PH-(y-M)){pdf.addImage(cv,"JPEG",M,y,W,hmm,undefined,"FAST");y+=hmm+(b.tagName==="TR"?0:2);continue}
+      if(PH-(y-M)<40){pdf.addPage();y=M}let sy=0;const pxPerMm=cv.width/W;
+      while(sy<cv.height){const take=Math.min(cv.height-sy,Math.floor((PH-(y-M))*pxPerMm));const part=document.createElement("canvas");part.width=cv.width;part.height=take;
+        part.getContext("2d").drawImage(cv,0,sy,cv.width,take,0,0,cv.width,take);pdf.addImage(part,"JPEG",M,y,W,take/pxPerMm,undefined,"FAST");sy+=take;y+=take/pxPerMm+2;if(sy<cv.height){pdf.addPage();y=M}}}
+    header.remove();const co=normCo(LAST[i].main?.참여기업)||"검수";const blob=pdf.output("blob");
+    await downloadsNS.save({filename:`정산검수_${co}_${dateStr(new Date())}.pdf`,data:blob});btn.textContent="저장했습니다"}
+  catch(e){btn.textContent=e?.code==="declined"?"저장을 취소했습니다":"저장하지 못했습니다";el.querySelector(".card[style]")?.remove()}
+  finally{opened.forEach(d=>d.open=false);if(prev)root.setAttribute("data-theme",prev);else root.removeAttribute("data-theme");btn.disabled=false;setTimeout(()=>btn.textContent=old,3000)}}
+
+/* ═════════ 승인 자료 등록 (공유 저장소) ═════════ */
+function regForm(i,holder){const r=LAST[i];holder.innerHTML=`<div class="reg"><label class="f" for="regInd${i}">업종<select id="regInd${i}">${Object.keys(INDUSTRY).map(k=>`<option ${k===r.sub.추정업종?"selected":""}>${k}</option>`).join("")}</select></label>
+  <label class="f" for="regEn${i}">영문 기업명·브랜드 (쉼표로 구분)<input id="regEn${i}" placeholder="예: THENAEUNFNB, THE CARAT"></label>
+  <label class="f" for="regPh${i}">결과물 고유 문구 (| 로 구분)<input id="regPh${i}" placeholder="예: Better Ingredients, Better Taste"></label>
+  <button class="primary" id="regGo${i}">최종 승인 자료로 등록</button><span class="det" id="regMsg${i}"></span></div>`;
+  $("#regGo"+i).onclick=async()=>{const m=r.main;const id="W"+Date.now().toString(36).toUpperCase();
+    const doms=new Set();for(const t of Object.values(r.sub.텍스트))for(const mm of String(t).matchAll(/(?:https?:\/\/)?(?:www\.)?([a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.(?:com|co\.kr|kr|net|org|biz|jp|cn|vn))/gi)){const d=mm[1].toLowerCase();if(!/^(naver|gmail|daum|hanmail|facebook|instagram|youtube|google|kakao|nate|hotmail|outlook)\./.test(d))doms.add(d)}
+    const tx={};for(const [k,v] of Object.entries(r.sub.텍스트))tx[k]=String(v).slice(0,k.startsWith("결과물PDF")?60000:8000);
+    const doc={id,유형:m.유형,서비스분야:m.서비스분야,구분:m.구분||m.지원내용||m.목표?.광고방식||null,참여기업:m.참여기업,기업키:normCo(m.참여기업),수행기관:m.수행기관||null,구매번호:m.구매번호||null,
+      계약기간:m.계약기간,계약금액:m.계약금액||m.정산요청금액||null,업종:$("#regInd"+i).value,영문명:$("#regEn"+i).value.split(",").map(s=>s.trim()).filter(Boolean),
+      고유문구:$("#regPh"+i).value.split("|").map(s=>s.trim()).filter(Boolean),도메인:[...doms],텍스트:tx,
+      결과물이미지:(m.결과물이미지||[]).map(x=>({sha1:x.sha1,g32:x.g32?btoa(String.fromCharCode(...x.g32)):null})),
+      증빙sha1:Object.fromEntries(Object.entries(m.증빙||{}).map(([k,v])=>[k,v.map(x=>x.sha1)])),투입:m.투입||[],등록일:dateStr(new Date())};
+    try{await dbNS.collection("approved").doc(id).set(doc);doc.extra=true;for(const x of doc.결과물이미지)if(x.g32)x.hash=g32ToHash(b64ToU8(x.g32));CORPUS.push(doc);r.registered=true;
+      $("#corpBadge").textContent=`기준 데이터 ${CORPUS.length}건 (웹 등록 포함)`;holder.innerHTML=`<span class="det">${esc(id)}로 등록했습니다. 다음 검수부터 비교 대상에 들어갑니다.</span>`}
+    catch(e){$("#regMsg"+i).textContent=e?.code==="permission_denied"||e?.code==="not_granted"?"등록 권한이 없습니다(편집자 이상).":"등록하지 못했습니다: "+(e?.message||"")}}}
+
+/* ═════════ 파일 입력 ═════════ */
+async function addFiles(list){for(const f of list){if(FILES.some(x=>x.file.name===f.name&&x.file.size===f.size))continue;let type=null;try{type=await detect(f)}catch(e){}
+  FILES.push({file:f,type})}drawFiles()}
+function drawFiles(){const ul=$("#fileList");ul.innerHTML="";const lab={KIDP:"디자인 보고서",KODA:"광고 보고서",HWP:"한글 보고서",PDF:"결과물 PDF"};
+  FILES.forEach((x,i)=>{const li=document.createElement("li");li.innerHTML=`<span class="n" title="${esc(x.file.name)}">${esc(x.file.name)}</span><span style="display:flex;gap:4px;align-items:center"><span class="tag">${x.type?lab[x.type]:"지원 안 함"}</span><button class="x" aria-label="${esc(x.file.name)} 빼기">×</button></span>`;
+    li.querySelector("button").onclick=()=>{FILES.splice(i,1);drawFiles()};ul.appendChild(li)});setStatus(FILES.some(f=>!f.type)?"지원하지 않는 파일은 건너뜁니다.":"",false)}
+const drop=$("#drop"),fin=$("#fileIn");drop.onclick=()=>fin.click();drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fin.click()}};
+fin.onchange=()=>{addFiles([...fin.files]);fin.value=""};
+["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("on")}));
+["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==="drop"||e.target===document.documentElement)drop.classList.remove("on")}));
+document.addEventListener("drop",e=>{if(e.dataTransfer?.files?.length)addFiles([...e.dataTransfer.files])});
+$("#runBtn").onclick=async()=>{FILES=FILES.filter(f=>f.type);drawFiles();if(!FILES.length)return;
+  try{LAST=await runChecks();await renderAll();
+    if($("#useAI").checked&&sampleFn){for(let i=0;i<LAST.length;i++){setStatus(`<span class="spin"></span>Claude 종합 검수 중 (${i+1}/${LAST.length})…`,true);const holder=document.createElement("div");await runAI(LAST[i],holder);await renderAll()}}
+    setStatus(`검수를 마쳤습니다. ${LAST.length}건`,false);$("#results").scrollIntoView({behavior:"smooth",block:"start"})}
+  catch(e){console.error(e);LAST=null;$("#results").innerHTML="";setStatus("파일을 읽지 못했습니다: "+esc(e?.message||e)+" – 양식이 맞는지 확인해 주세요.",false)}};
+
+/* ═════════ 시작 ═════════ */
+(async()=>{await loadCorpus();
+  if(window.claude?.use){
+    claude.use("sample").then(s=>{sampleFn=s;if(!s){$("#useAI").checked=false;$("#useAI").disabled=true}}).catch(()=>{});
+    claude.use("downloads").then(d=>downloadsNS=d).catch(()=>{});
+    claude.use("user").then(u=>userNS=u).catch(()=>{});
+    claude.use("db").then(async d=>{dbNS=d;await loadDbCases()}).catch(()=>{});
+  }else{$("#useAI").checked=false;$("#useAI").disabled=true}})();
+</script>
